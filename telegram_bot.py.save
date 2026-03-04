@@ -1,0 +1,53 @@
+import os import subprocess import datetime from dotenv import 
+load_dotenv from telegram import Update from telegram.ext import 
+ApplicationBuilder, CommandHandler, ContextTypes from openai import 
+OpenAI
+
+load_dotenv()
+TOKEN = "8294505561:AAHEVLECmuURfbRaWhRtBDbqbrWIquvx5Fw"
+client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+
+async def ping(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text("MoltBot Alive ✅")
+
+async def time_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(str(datetime.datetime.now()))
+
+async def status(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text("All systems running 🚀")
+
+async def cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    command = " ".join(context.args)
+    if not command:
+        await update.message.reply_text("Usage: /cmd <command>")
+        return
+    result = subprocess.getoutput(command)
+    await update.message.reply_text(result[:4000])
+
+# 🧠 AI command
+async def ai(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    question = " ".join(context.args)
+    if not question:
+        await update.message.reply_text("Usage: /ai <question>")
+        return
+
+    try:
+        response = client.chat.completions.create(
+            model="gpt-4.1-mini",
+            messages=[{"role": "user", "content": question}]
+        )
+        answer = response.choices[0].message.content
+        await update.message.reply_text(answer)
+    except Exception as e:
+        await update.message.reply_text(f"AI error: {e}")
+
+app = ApplicationBuilder().token(TOKEN).build()
+
+app.add_handler(CommandHandler("ping", ping))
+app.add_handler(CommandHandler("time", time_cmd))
+app.add_handler(CommandHandler("status", status))
+app.add_handler(CommandHandler("cmd", cmd))
+app.add_handler(CommandHandler("ai", ai))
+
+print("🧠 MoltBot AI ONLINE...")
+app.run_polling()

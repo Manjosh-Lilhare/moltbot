@@ -1,0 +1,5 @@
+.env
+.env.save
+memory/
+__pycache__/
+*.pyc
